@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoMine Protocol - Web3 Mining Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #141937;
+            --bg-card: rgba(20, 25, 55, 0.6);
+            --accent-primary: #00f0ff;
+            --accent-secondary: #7000ff;
+            --accent-success: #00ff88;
+            --accent-warning: #ffaa00;
+            --accent-danger: #ff3366;
+            --text-primary: #e0e7ff;
+            --text-secondary: #8b92b8;
+            --border-color: rgba(0, 240, 255, 0.2);
+            --glow-primary: 0 0 20px rgba(0, 240, 255, 0.3);
+            --glow-secondary: 0 0 20px rgba(112, 0, 255, 0.3);
+        }
+
+        .theme-cyberpunk {
+            --bg-primary: #1a0033;
+            --bg-secondary: #2d0052;
+            --accent-primary: #ff00ff;
+            --accent-secondary: #00ffff;
+            --glow-primary: 0 0 25px rgba(255, 0, 255, 0.4);
+        }
+
+        .theme-matrix {
+            --bg-primary: #001a00;
+            --bg-secondary: #003300;
+            --accent-primary: #00ff00;
+            --accent-secondary: #33ff33;
+            --accent-success: #00ff00;
+            --glow-primary: 0 0 20px rgba(0, 255, 0, 0.4);
+        }
+
+        .theme-neon {
+            --bg-primary: #0d0221;
+            --bg-secondary: #1a0a3e;
+            --accent-primary: #ff006e;
+            --accent-secondary: #fb5607;
+            --accent-success: #ffbe0b;
+            --glow-primary: 0 0 25px rgba(255, 0, 110, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at 20% 30%, rgba(0, 240, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(112, 0, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: var(--glow-primary);
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 28px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            -webkit-text-fill-color: var(--accent-primary);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .wallet-btn, .nav-btn {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--glow-primary);
+        }
+
+        .wallet-btn:hover, .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 30px rgba(0, 240, 255, 0.5);
+        }
+
+        .wallet-btn.connected {
+            background: var(--accent-success);
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            box-shadow: none;
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            box-shadow: var(--glow-primary);
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: var(--glow-primary);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 240, 255, 0.3);
+        }
+
+        .card-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Stats Cards */
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 36px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .stat-change.positive {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent-success);
+        }
+
+        .stat-change.negative {
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--accent-danger);
+        }
+
+        /* Mining Controls */
+        .mining-control {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .mining-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .mining-btn.start {
+            background: linear-gradient(135deg, var(--accent-success), #00cc6a);
+            color: white;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .mining-btn.stop {
+            background: linear-gradient(135deg, var(--accent-danger), #cc0033);
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 51, 102, 0.3);
+        }
+
+        .mining-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mining-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .select-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .select-group label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input[type="number"], input[type="range"] {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        /* Hardware Monitor */
+        .hardware-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .metric-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-primary);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .metric-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transition: width 0.3s ease;
+        }
+
+        /* Mining Status */
+        .mining-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-danger);
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.active {
+            background: var(--accent-success);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin: 15px 0;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-primary);
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        /* Market Ticker */
+        .market-ticker {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding: 15px 0;
+        }
+
+        .ticker-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            min-width: 200px;
+        }
+
+        .ticker-symbol {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .ticker-price {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* Achievements */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+        }
+
+        .achievement-badge {
+            text-align: center;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .achievement-badge.unlocked {
+            border-color: var(--accent-primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        .achievement-badge.locked {
+            opacity: 0.4;
+            filter: grayscale(1);
+        }
+
+        .achievement-badge:hover {
+            transform: scale(1.05);
+        }
+
+        .achievement-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .achievement-name {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Pool Selection */
+        .pool-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .pool-item {
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pool-item:hover {
+            border-color: var(--accent-primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        .pool-item.selected {
+            border-color: var(--accent-primary);
+            background: rgba(0, 240, 255, 0.1);
+        }
+
+        .pool-name {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .pool-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        /* Settings */
+        .settings-section {
+            margin-bottom: 30px;
+        }
+
+        .settings-section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .setting-label {
+            font-weight: 500;
+        }
+
+        .setting-description {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: var(--bg-secondary);
+            border-radius: 13px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-switch.active {
+            background: var(--accent-primary);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(24px);
+        }
+
+        /* Theme Selector */
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .theme-option {
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-option:hover {
+            transform: scale(1.05);
+        }
+
+        .theme-option.selected {
+            border-color: var(--accent-primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--accent-primary);
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 300px;
+            box-shadow: var(--glow-primary);
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-title {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 10px;
+        }
+
+        /* Tabs Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-secondary);
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 10px;
+            }
+
+            header {
+                padding: 15px;
+            }
+
+            .logo {
+                font-size: 20px;
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stat-value {
+                font-size: 28px;
+            }
+
+            .header-controls {
+                width: 100%;
+            }
+
+            .wallet-btn, .nav-btn {
+                flex: 1;
+            }
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Skill Card */
+        .skill-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .skill-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-5px);
+            box-shadow: var(--glow-primary);
+        }
+
+        .skill-card.max-level {
+            border-color: var(--accent-success);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .skill-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .skill-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .skill-level {
+            background: var(--accent-primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .skill-description {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .skill-effect {
+            background: var(--bg-primary);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .skill-effect-label {
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .skill-effect-value {
+            color: var(--accent-success);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .skill-upgrade-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .skill-upgrade-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 240, 255, 0.5);
+        }
+
+        .skill-upgrade-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .skill-cost {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* Quest Card */
+        .quest-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .quest-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-3px);
+            box-shadow: var(--glow-primary);
+        }
+
+        .quest-card.completed {
+            border-color: var(--accent-success);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .quest-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .quest-icon {
+            font-size: 40px;
+            margin-right: 15px;
+        }
+
+        .quest-info {
+            flex: 1;
+        }
+
+        .quest-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 5px;
+        }
+
+        .quest-description {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .quest-rewards {
+            background: var(--bg-primary);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+        }
+
+        .quest-reward-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .quest-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .quest-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transition: width 0.3s ease;
+        }
+
+        .quest-status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .quest-status.active {
+            background: rgba(0, 240, 255, 0.2);
+            color: var(--accent-primary);
+        }
+
+        .quest-status.completed {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--accent-success);
+        }
+
+        /* Leaderboard Table */
+        .leaderboard-row {
+            display: grid;
+            grid-template-columns: 60px 1fr 120px;
+            align-items: center;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-row:hover {
+            border-color: var(--accent-primary);
+            transform: translateX(5px);
+        }
+
+        .leaderboard-row.top3 {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(112, 0, 255, 0.1));
+            border-color: var(--accent-primary);
+        }
+
+        .leaderboard-row.user {
+            border: 2px solid var(--accent-success);
+            box-shadow: var(--glow-primary);
+        }
+
+        .leaderboard-rank {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 900;
+            text-align: center;
+            color: var(--accent-primary);
+        }
+
+        .leaderboard-rank.gold {
+            color: #FFD700;
+        }
+
+        .leaderboard-rank.silver {
+            color: #C0C0C0;
+        }
+
+        .leaderboard-rank.bronze {
+            color: #CD7F32;
+        }
+
+        .leaderboard-address {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+        }
+
+        .leaderboard-score {
+            font-family: 'Orbitron', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-success);
+            text-align: right;
+        }
+
+        /* Button Group */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 240, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <span>CRYPTOMINE PROTOCOL</span>
+            </div>
+            <div class="header-controls">
+                <button id="walletBtn" class="wallet-btn">
+                    <i class="fas fa-wallet"></i> Connect Wallet
+                </button>
+                <div class="nav-tabs">
+                    <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+                    <button class="nav-btn" data-tab="quests">Quests</button>
+                    <button class="nav-btn" data-tab="skills">Skills</button>
+                    <button class="nav-btn" data-tab="leaderboard">Leaderboard</button>
+                    <button class="nav-btn" data-tab="analytics">Analytics</button>
+                    <button class="nav-btn" data-tab="achievements">Achievements</button>
+                    <button class="nav-btn" data-tab="settings">Settings</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <!-- Market Ticker -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    Market Overview
+                </div>
+                <div class="market-ticker" id="marketTicker">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Main Stats Grid -->
+            <div class="main-grid">
+                <!-- Mining Status Card -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-bolt"></i>
+                        Mining Status
+                    </div>
+                    <div class="mining-status">
+                        <div class="status-indicator" id="statusIndicator"></div>
+                        <span id="statusText">Idle</span>
+                    </div>
+                    <div class="stat-value" id="hashrate">0 MH/s</div>
+                    <div class="stat-label">Current Hashrate</div>
+                    <div class="progress-container">
+                        <div class="progress-header">
+                            <span>Daily Target Progress</span>
+                            <span id="dailyProgress">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="dailyProgressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Earnings Card -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-coins"></i>
+                        Earnings
+                    </div>
+                    <div class="stat-value" id="totalEarnings">0.000000</div>
+                    <div class="stat-label">Total Earnings (ETH)</div>
+                    <div class="stat-change positive" id="earningsChange">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>+0% today</span>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <div class="stat-label">Estimated Daily: <span id="dailyEarnings" style="color: var(--accent-primary); font-weight: 700;">0.000000 ETH</span></div>
+                    </div>
+                </div>
+
+                <!-- User Progression Card -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-trophy"></i>
+                        Miner Level
+                    </div>
+                    <div class="stat-value" id="userLevel">1</div>
+                    <div class="stat-label" id="minerTitle">Novice Miner</div>
+                    <div class="progress-container">
+                        <div class="progress-header">
+                            <span>XP Progress</span>
+                            <span id="xpProgress">0 / 100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="xpProgressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 12px; color: var(--text-secondary);">
+                        Available XP: <span id="totalXP" style="color: var(--accent-primary); font-weight: 700;">0</span>
+                    </div>
+                </div>
+
+                <!-- MINE Token Card -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-coins"></i>
+                        MINE Token
+                    </div>
+                    <div class="stat-value" id="mineBalance">0.00</div>
+                    <div class="stat-label">MINE Balance</div>
+                    <div style="margin-top: 15px;">
+                        <div class="stat-label">Claimable: <span id="claimableUnits" style="color: var(--accent-success); font-weight: 700;">0 units</span></div>
+                    </div>
+                    <button id="claimRewardsBtn" class="btn btn-primary" style="width: 100%; margin-top: 15px;" disabled>
+                        <i class="fas fa-gift"></i> Claim Rewards
+                    </button>
+                    <div id="claimCooldown" style="margin-top: 10px; font-size: 11px; color: var(--text-secondary); text-align: center;"></div>
+                </div>
+            </div>
+
+            <!-- Mining Controls and Hardware Monitor -->
+            <div class="main-grid">
+                <!-- Mining Control Panel -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-sliders-h"></i>
+                        Mining Control Panel
+                    </div>
+                    <div class="mining-control">
+                        <button id="startMiningBtn" class="mining-btn start">
+                            <i class="fas fa-play"></i> Start Mining
+                        </button>
+                        <button id="stopMiningBtn" class="mining-btn stop hidden">
+                            <i class="fas fa-stop"></i> Stop Mining
+                        </button>
+
+                        <div class="select-group">
+                            <label>Network</label>
+                            <select id="networkSelect">
+                                <option value="sepolia">Sepolia Testnet</option>
+                                <option value="mainnet">Ethereum Mainnet</option>
+                            </select>
+                        </div>
+
+                        <div class="select-group">
+                            <label>Algorithm</label>
+                            <select id="algorithmSelect">
+                                <option value="ethash">Ethash</option>
+                                <option value="etchash">Etchash</option>
+                                <option value="kawpow">KawPow</option>
+                            </select>
+                        </div>
+
+                        <div class="select-group">
+                            <label>Mining Pool</label>
+                            <select id="poolSelect">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hardware Monitor -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-server"></i>
+                        Hardware Monitor
+                    </div>
+                    <div class="hardware-metrics">
+                        <div class="metric-item">
+                            <div class="metric-value" id="gpuTemp">45°C</div>
+                            <div class="metric-label">GPU Temp</div>
+                            <div class="metric-bar">
+                                <div class="metric-bar-fill" id="gpuTempBar" style="width: 45%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value" id="gpuPower">120W</div>
+                            <div class="metric-label">Power</div>
+                            <div class="metric-bar">
+                                <div class="metric-bar-fill" id="gpuPowerBar" style="width: 48%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value" id="gpuMemory">8.2GB</div>
+                            <div class="metric-label">VRAM Used</div>
+                            <div class="metric-bar">
+                                <div class="metric-bar-fill" id="gpuMemoryBar" style="width: 68%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value" id="fanSpeed">65%</div>
+                            <div class="metric-label">Fan Speed</div>
+                            <div class="metric-bar">
+                                <div class="metric-bar-fill" id="fanSpeedBar" style="width: 65%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 12px; color: var(--text-secondary);">
+                        <div>Mining Duration: <span id="miningDuration">00:00:00</span></div>
+                        <div>Shares Accepted: <span id="sharesAccepted" style="color: var(--accent-success);">0</span></div>
+                        <div>Shares Rejected: <span id="sharesRejected" style="color: var(--accent-danger);">0</span></div>
+                    </div>
+                </div>
+
+                <!-- Pool Information -->
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-network-wired"></i>
+                        Pool Statistics
+                    </div>
+                    <div class="pool-grid" id="poolGrid">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quests Tab -->
+        <div id="quests" class="tab-content">
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-title">
+                    <i class="fas fa-tasks"></i>
+                    Daily Quests
+                </div>
+                <div style="background: var(--bg-secondary); padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 14px; color: var(--text-secondary);">Quests Completed Today</div>
+                            <div style="font-family: 'Orbitron', monospace; font-size: 32px; font-weight: 900; color: var(--accent-success);" id="questsCompleted">0 / 6</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: var(--text-secondary);">Active Multiplier</div>
+                            <div style="font-size: 20px; font-weight: 700; color: var(--accent-primary);" id="activeMultiplier">1.00x</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 12px; color: var(--text-secondary);">
+                        Resets in: <span id="questResetTimer" style="color: var(--accent-warning); font-weight: 700;">--:--:--</span>
+                    </div>
+                </div>
+                <div id="questsGrid" style="display: grid; gap: 15px;">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Skills Tab -->
+        <div id="skills" class="tab-content">
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-title">
+                    <i class="fas fa-brain"></i>
+                    Skill Tree
+                </div>
+                <div style="background: var(--bg-secondary); padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 14px; color: var(--text-secondary);">Available Skill Points</div>
+                            <div style="font-family: 'Orbitron', monospace; font-size: 32px; font-weight: 900; color: var(--accent-primary);" id="availableXP">0</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: var(--text-secondary);">Total Invested</div>
+                            <div style="font-size: 20px; font-weight: 700; color: var(--accent-secondary);" id="investedXP">0 XP</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="skillsGrid" class="main-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Tab -->
+        <div id="leaderboard" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-trophy"></i>
+                    Global Leaderboards
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <button class="nav-btn active" data-leaderboard="hashrate">Hashrate</button>
+                    <button class="nav-btn" data-leaderboard="earnings">Earnings</button>
+                    <button class="nav-btn" data-leaderboard="level">Level</button>
+                    <button class="nav-btn" data-leaderboard="totalTime">Total Time</button>
+                </div>
+
+                <!-- User Stats -->
+                <div style="background: var(--bg-secondary); padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 10px;">Your Rank</div>
+                        <div style="font-family: 'Orbitron', monospace; font-size: 48px; font-weight: 900; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;" id="userRank">-</div>
+                        <div style="margin-top: 10px; font-size: 14px; color: var(--text-secondary);">
+                            Score: <span id="userScore" style="color: var(--accent-primary); font-weight: 700;">-</span>
+                        </div>
+                        <button id="submitScoreBtn" class="btn btn-primary" style="margin-top: 15px;">
+                            <i class="fas fa-upload"></i> Submit Score
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Leaderboard Table -->
+                <div id="leaderboardTable" style="max-height: 600px; overflow-y: auto;">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <div class="main-grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-title">
+                        <i class="fas fa-chart-area"></i>
+                        Hashrate History
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="hashrateChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-dollar-sign"></i>
+                        Revenue Analytics
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-pie-chart"></i>
+                        Pool Distribution
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="poolChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mining Session History -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-history"></i>
+                    Mining Session History
+                </div>
+                <div id="sessionHistory" style="max-height: 400px; overflow-y: auto;">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Achievements Tab -->
+        <div id="achievements" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-award"></i>
+                    Achievements
+                </div>
+                <div class="achievements-grid" id="achievementsGrid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="main-grid">
+                <div class="card">
+                    <div class="settings-section">
+                        <div class="settings-section-title">Performance Settings</div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">CPU Threads</div>
+                                <div class="setting-description">Number of CPU threads for mining</div>
+                            </div>
+                            <input type="number" id="cpuThreads" min="1" max="16" value="4" style="width: 80px;">
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Memory Allocation</div>
+                                <div class="setting-description">RAM allocated for mining (GB)</div>
+                            </div>
+                            <input type="number" id="memoryAlloc" min="1" max="32" value="4" style="width: 80px;">
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Auto-Tune Performance</div>
+                                <div class="setting-description">Automatically optimize settings</div>
+                            </div>
+                            <div class="toggle-switch" id="autoTuneToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div class="settings-section-title">Safety Settings</div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Max Temperature (°C)</div>
+                                <div class="setting-description">Auto-stop if exceeded</div>
+                            </div>
+                            <input type="number" id="maxTemp" min="60" max="90" value="80" style="width: 80px;">
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Max Power (W)</div>
+                                <div class="setting-description">Maximum power consumption</div>
+                            </div>
+                            <input type="number" id="maxPower" min="100" max="500" value="250" style="width: 80px;">
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Auto-Stop on Overheat</div>
+                                <div class="setting-description">Stop mining if temperature is too high</div>
+                            </div>
+                            <div class="toggle-switch active" id="autoStopToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="settings-section">
+                        <div class="settings-section-title">Notifications</div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Mining Milestones</div>
+                                <div class="setting-description">Notify on achievements</div>
+                            </div>
+                            <div class="toggle-switch active" id="notifyMilestonesToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Level Up Notifications</div>
+                                <div class="setting-description">Notify when you level up</div>
+                            </div>
+                            <div class="toggle-switch active" id="notifyLevelUpToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">Hardware Alerts</div>
+                                <div class="setting-description">Notify on hardware issues</div>
+                            </div>
+                            <div class="toggle-switch active" id="notifyHardwareToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div class="settings-section-title">Theme</div>
+
+                        <div class="theme-grid">
+                            <div class="theme-option selected" data-theme="dark">
+                                <i class="fas fa-moon" style="font-size: 30px; color: var(--accent-primary);"></i>
+                                <div style="margin-top: 10px;">Dark</div>
+                            </div>
+                            <div class="theme-option" data-theme="cyberpunk">
+                                <i class="fas fa-robot" style="font-size: 30px; color: #ff00ff;"></i>
+                                <div style="margin-top: 10px;">Cyberpunk</div>
+                            </div>
+                            <div class="theme-option" data-theme="matrix">
+                                <i class="fas fa-code" style="font-size: 30px; color: #00ff00;"></i>
+                                <div style="margin-top: 10px;">Matrix</div>
+                            </div>
+                            <div class="theme-option" data-theme="neon">
+                                <i class="fas fa-sun" style="font-size: 30px; color: #ff006e;"></i>
+                                <div style="margin-top: 10px;">Neon</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div class="settings-section-title">Data Management</div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-primary" id="exportDataBtn">
+                                <i class="fas fa-download"></i> Export Data
+                            </button>
+                            <button class="btn btn-secondary" id="importDataBtn">
+                                <i class="fas fa-upload"></i> Import Data
+                            </button>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-secondary" id="resetDataBtn" style="background: var(--accent-danger); color: white;">
+                                <i class="fas fa-trash"></i> Reset All Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== WEB3 CONTRACT CONFIGURATION =====
+        // Replace these with your deployed contract addresses on Sepolia
+        const MINE_TOKEN_ADDRESS = "0x0000000000000000000000000000000000000000"; // MineToken contract
+        const SKILL_NFT_ADDRESS = "0x0000000000000000000000000000000000000000"; // SkillNFT contract
+        const LEADERBOARD_ADDRESS = "0x0000000000000000000000000000000000000000"; // Leaderboard contract
+
+        const MINE_TOKEN_ABI = [
+            "function claimWithProof(uint256 workUnits, bytes32 sessionId, uint256 timestamp, bytes signature) external",
+            "function claim(uint256 workUnits) external",
+            "function balanceOf(address) view returns (uint256)",
+            "function lastClaim(address) view returns (uint256)"
+        ];
+
+        const SKILL_NFT_ABI = [
+            "function mintOrUpgradeSkill(string skillId, uint8 level) external",
+            "function getSkillLevel(address user, string skillId) view returns (uint8)",
+            "function getUserSkills(address user) view returns (uint256[])"
+        ];
+
+        const LEADERBOARD_ABI = [
+            "function submitScore(uint8 category, uint256 value, uint256 timestamp, bytes signature) external",
+            "function getTopScores(uint8 category, uint256 count) view returns (tuple(address user, uint256 value, uint256 timestamp)[])",
+            "function getUserRank(address user, uint8 category) view returns (uint256)",
+            "function userScores(address user, uint8 category) view returns (uint256)"
+        ];
+
+        // Leaderboard categories (must match contract enum)
+        const LeaderboardCategory = {
+            HASHRATE: 0,
+            EARNINGS: 1,
+            LEVEL: 2,
+            TOTAL_TIME: 3
+        };
+
+        // ===== SKILL TREE DEFINITIONS =====
+        const SKILLS = {
+            hashrate_boost: {
+                id: 'hashrate_boost',
+                name: "Overclock Core",
+                description: "Boost your base hashrate by overclocking the mining core. Each level increases hashrate by 10%.",
+                icon: "⚡",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 100 * (lvl + 1),
+                effect: (lvl) => 1 + lvl * 0.1,
+                formatEffect: (lvl) => `+${(lvl * 10).toFixed(0)}% Hashrate`
+            },
+            efficiency: {
+                id: 'efficiency',
+                name: "Power Efficiency",
+                description: "Optimize power consumption without sacrificing performance. Each level reduces power usage by 8%.",
+                icon: "🔋",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 80 * (lvl + 1),
+                effect: (lvl) => 1 - lvl * 0.08,
+                formatEffect: (lvl) => `-${(lvl * 8).toFixed(0)}% Power`
+            },
+            cooling: {
+                id: 'cooling',
+                name: "Advanced Cooling",
+                description: "Improve thermal management to reduce operating temperatures. Each level reduces temperature by 5°C.",
+                icon: "❄️",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 90 * (lvl + 1),
+                effect: (lvl) => 5 * lvl,
+                formatEffect: (lvl) => `-${(lvl * 5).toFixed(0)}°C Temp`
+            },
+            xp_boost: {
+                id: 'xp_boost',
+                name: "Learning Curve",
+                description: "Gain experience faster from mining sessions. Each level increases XP gain by 15%.",
+                icon: "📚",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 120 * (lvl + 1),
+                effect: (lvl) => 1 + lvl * 0.15,
+                formatEffect: (lvl) => `+${(lvl * 15).toFixed(0)}% XP Gain`
+            },
+            share_luck: {
+                id: 'share_luck',
+                name: "Share Optimizer",
+                description: "Improve share acceptance rate through better validation algorithms. Each level increases acceptance by 2%.",
+                icon: "🍀",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 100 * (lvl + 1),
+                effect: (lvl) => 0.02 * lvl,
+                formatEffect: (lvl) => `+${(lvl * 2).toFixed(0)}% Acceptance`
+            },
+            revenue_boost: {
+                id: 'revenue_boost',
+                name: "Revenue Multiplier",
+                description: "Optimize mining strategy to maximize earnings. Each level increases revenue by 12%.",
+                icon: "💰",
+                level: 0,
+                max: 5,
+                cost: (lvl) => 150 * (lvl + 1),
+                effect: (lvl) => 1 + lvl * 0.12,
+                formatEffect: (lvl) => `+${(lvl * 12).toFixed(0)}% Revenue`
+            }
+        };
+
+        // ===== DATA STRUCTURES & STATE =====
+        const APP_STATE = {
+            wallet: {
+                connected: false,
+                address: null,
+                network: 'sepolia',
+                provider: null,
+                signer: null
+            },
+            mining: {
+                active: false,
+                hashrate: 0,
+                startTime: null,
+                duration: 0,
+                algorithm: 'ethash',
+                pool: 'ethermine',
+                sharesAccepted: 0,
+                sharesRejected: 0,
+                totalMiningTime: 0 // Track total for claims
+            },
+            user: {
+                level: 1,
+                xp: 0,
+                totalEarnings: 0,
+                achievements: [],
+                mineBalance: 0,
+                lastClaimTime: 0,
+                totalXPInvested: 0,
+                dailyEarnings: 0,
+                dailyEarningsResetTime: Date.now(),
+                skillUpgradesToday: 0,
+                leaderboardRanks: {
+                    hashrate: 0,
+                    earnings: 0,
+                    level: 0,
+                    totalTime: 0
+                }
+            },
+            quests: DAILY_QUESTS,
+            skills: SKILLS,
+            hardware: {
+                gpuTemp: 45,
+                gpuPower: 120,
+                gpuMemory: 8.2,
+                fanSpeed: 65
+            },
+            market: {
+                prices: {}
+            },
+            settings: {
+                cpuThreads: 4,
+                memoryAlloc: 4,
+                maxTemp: 80,
+                maxPower: 250,
+                autoTune: false,
+                autoStop: true,
+                notifyMilestones: true,
+                notifyLevelUp: true,
+                notifyHardware: true,
+                theme: 'dark'
+            },
+            sessions: [],
+            hashrateHistory: [],
+            revenueHistory: [],
+            poolUsage: {}
+        };
+
+        // Mining Pools Data
+        const MINING_POOLS = [
+            { id: 'ethermine', name: 'Ethermine', fee: 1.0, hashrate: '245 TH/s', miners: '125,432' },
+            { id: 'f2pool', name: 'F2Pool', fee: 2.5, hashrate: '180 TH/s', miners: '98,765' },
+            { id: 'nanopool', name: 'Nanopool', fee: 1.0, hashrate: '156 TH/s', miners: '87,234' },
+            { id: 'sparkpool', name: 'SparkPool', fee: 1.5, hashrate: '134 TH/s', miners: '76,543' },
+            { id: '2miners', name: '2Miners', fee: 1.0, hashrate: '98 TH/s', miners: '54,321' }
+        ];
+
+        // Achievements Definitions
+        const ACHIEVEMENTS = [
+            { id: 'first_mine', name: 'First Steps', icon: '🎯', description: 'Start your first mining session', unlocked: false },
+            { id: 'hour_miner', name: '1 Hour Miner', icon: '⏰', description: 'Mine for 1 hour', unlocked: false },
+            { id: 'day_miner', name: 'Day Miner', icon: '☀️', description: 'Mine for 24 hours total', unlocked: false },
+            { id: 'week_miner', name: 'Week Warrior', icon: '🔥', description: 'Mine for 7 days total', unlocked: false },
+            { id: 'first_eth', name: 'First ETH', icon: '💎', description: 'Earn 0.01 ETH', unlocked: false },
+            { id: 'half_eth', name: 'Half Way There', icon: '💰', description: 'Earn 0.5 ETH', unlocked: false },
+            { id: 'eth_master', name: 'ETH Master', icon: '👑', description: 'Earn 1 ETH', unlocked: false },
+            { id: 'level_5', name: 'Level 5', icon: '⭐', description: 'Reach Level 5', unlocked: false },
+            { id: 'level_10', name: 'Level 10', icon: '🌟', description: 'Reach Level 10', unlocked: false },
+            { id: 'pool_hopper', name: 'Pool Hopper', icon: '🏊', description: 'Try 3 different pools', unlocked: false },
+            { id: 'share_100', name: 'Century', icon: '💯', description: 'Submit 100 shares', unlocked: false },
+            { id: 'share_1000', name: 'Millennium', icon: '🎆', description: 'Submit 1000 shares', unlocked: false }
+        ];
+
+        // Level Titles
+        const LEVEL_TITLES = [
+            'Novice Miner', 'Apprentice Miner', 'Skilled Miner', 'Expert Miner', 'Master Miner',
+            'Elite Miner', 'Legendary Miner', 'Mythic Miner', 'Divine Miner', 'Transcendent Miner'
+        ];
+
+        // ===== DAILY QUESTS SYSTEM =====
+        const DAILY_QUESTS = {
+            mine_30_min: {
+                id: 'mine_30_min',
+                name: "Mining Marathon",
+                description: "Mine for 30 minutes in a single session",
+                icon: "⏱️",
+                requirement: 1800, // 30 minutes in seconds
+                checkType: 'session_duration',
+                rewards: { xp: 200, multiplier: 1.1 },
+                progress: 0,
+                completed: false
+            },
+            earn_eth: {
+                id: 'earn_eth',
+                name: "Daily Grind",
+                description: "Earn 0.001 ETH in a day",
+                icon: "💎",
+                requirement: 0.001,
+                checkType: 'daily_earnings',
+                rewards: { xp: 150, multiplier: 1.05 },
+                progress: 0,
+                completed: false
+            },
+            submit_shares: {
+                id: 'submit_shares',
+                name: "Share Submitter",
+                description: "Submit 50 accepted shares",
+                icon: "✅",
+                requirement: 50,
+                checkType: 'shares_accepted',
+                rewards: { xp: 100, multiplier: 1.08 },
+                progress: 0,
+                completed: false
+            },
+            try_pool: {
+                id: 'try_pool',
+                name: "Pool Explorer",
+                description: "Mine on Nanopool for at least 10 minutes",
+                icon: "🏊",
+                requirement: { pool: 'nanopool', duration: 600 },
+                checkType: 'pool_specific',
+                rewards: { xp: 120, multiplier: 1.06 },
+                progress: 0,
+                completed: false
+            },
+            upgrade_skill: {
+                id: 'upgrade_skill',
+                name: "Self Improvement",
+                description: "Upgrade any skill",
+                icon: "⬆️",
+                requirement: 1,
+                checkType: 'skill_upgrades',
+                rewards: { xp: 80, multiplier: 1.04 },
+                progress: 0,
+                completed: false
+            },
+            perfect_session: {
+                id: 'perfect_session',
+                name: "Perfectionist",
+                description: "Achieve 95%+ share acceptance rate in a session with 20+ shares",
+                icon: "🎯",
+                requirement: { rate: 0.95, minShares: 20 },
+                checkType: 'acceptance_rate',
+                rewards: { xp: 250, multiplier: 1.15 },
+                progress: 0,
+                completed: false
+            }
+        };
+
+        // ===== UTILITY FUNCTIONS =====
+        function formatHashrate(hashrate) {
+            if (hashrate >= 1000000) return (hashrate / 1000000).toFixed(2) + ' GH/s';
+            if (hashrate >= 1000) return (hashrate / 1000).toFixed(2) + ' MH/s';
+            return hashrate.toFixed(2) + ' KH/s';
+        }
+
+        function formatDuration(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function formatETH(value) {
+            return value.toFixed(6);
+        }
+
+        function saveState() {
+            // State is saved in memory only - no localStorage in iframe
+            console.log('State saved in memory');
+        }
+
+        function loadState() {
+            // State is loaded from memory only - no localStorage in iframe
+            // Initialize achievements if not present
+            if (!APP_STATE.user.achievements) {
+                APP_STATE.user.achievements = [];
+            }
+        }
+
+        function showNotification(title, message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.innerHTML = `
+                <div class="notification-title">${title}</div>
+                <div>${message}</div>
+            `;
+            document.body.appendChild(notif);
+
+            setTimeout(() => {
+                notif.remove();
+            }, 5000);
+        }
+
+        // ===== CRYPTOGRAPHIC SIGNATURE FUNCTIONS (ANTI-CHEAT) =====
+        async function generateSessionSignature(workUnits, sessionId, timestamp) {
+            if (!APP_STATE.wallet.signer) {
+                throw new Error('Wallet not connected');
+            }
+
+            // Create message hash
+            const messageHash = ethers.utils.solidityKeccak256(
+                ['address', 'uint256', 'bytes32', 'uint256'],
+                [APP_STATE.wallet.address, workUnits, sessionId, timestamp]
+            );
+
+            // Sign the message
+            const signature = await APP_STATE.wallet.signer.signMessage(ethers.utils.arrayify(messageHash));
+
+            return signature;
+        }
+
+        async function generateLeaderboardSignature(category, value, timestamp) {
+            if (!APP_STATE.wallet.signer) {
+                throw new Error('Wallet not connected');
+            }
+
+            const messageHash = ethers.utils.solidityKeccak256(
+                ['address', 'uint8', 'uint256', 'uint256'],
+                [APP_STATE.wallet.address, category, value, timestamp]
+            );
+
+            const signature = await APP_STATE.wallet.signer.signMessage(ethers.utils.arrayify(messageHash));
+
+            return signature;
+        }
+
+        // ===== SKILL TREE SYSTEM =====
+        function getSkillMultipliers() {
+            return {
+                hashrate: APP_STATE.skills.hashrate_boost.effect(APP_STATE.skills.hashrate_boost.level),
+                power: APP_STATE.skills.efficiency.effect(APP_STATE.skills.efficiency.level),
+                cooling: APP_STATE.skills.cooling.effect(APP_STATE.skills.cooling.level),
+                xp: APP_STATE.skills.xp_boost.effect(APP_STATE.skills.xp_boost.level),
+                shareLuck: APP_STATE.skills.share_luck.effect(APP_STATE.skills.share_luck.level),
+                revenue: APP_STATE.skills.revenue_boost.effect(APP_STATE.skills.revenue_boost.level)
+            };
+        }
+
+        async function upgradeSkill(skillId) {
+            const skill = APP_STATE.skills[skillId];
+            if (!skill) return;
+
+            const cost = skill.cost(skill.level);
+
+            if (APP_STATE.user.xp < cost) {
+                showNotification('Insufficient XP', `You need ${cost} XP to upgrade this skill`);
+                return;
+            }
+
+            if (skill.level >= skill.max) {
+                showNotification('Max Level', 'This skill is already at maximum level');
+                return;
+            }
+
+            APP_STATE.user.xp -= cost;
+            APP_STATE.user.totalXPInvested += cost;
+            skill.level++;
+            APP_STATE.user.skillUpgradesToday++;
+
+            showNotification('Skill Upgraded!', `${skill.icon} ${skill.name} → Level ${skill.level}`);
+
+            // Mint/upgrade skill NFT if wallet connected and contract deployed
+            if (APP_STATE.wallet.connected && SKILL_NFT_ADDRESS !== "0x0000000000000000000000000000000000000000") {
+                try {
+                    const contract = new ethers.Contract(SKILL_NFT_ADDRESS, SKILL_NFT_ABI, APP_STATE.wallet.signer);
+                    const tx = await contract.mintOrUpgradeSkill(skillId, skill.level);
+                    showNotification('NFT Minting...', 'Your skill is being recorded on-chain');
+                    await tx.wait();
+                    showNotification('Skill NFT Minted!', 'Your skill upgrade is now on the blockchain');
+                } catch (error) {
+                    console.error('NFT mint error:', error);
+                    // Don't revert the upgrade if NFT fails
+                }
+            }
+
+            // Check quest progress
+            checkQuestProgress('skill_upgrades', APP_STATE.user.skillUpgradesToday);
+
+            updateSkillsUI();
+            updateUserProgression();
+            saveState();
+        }
+
+        function updateSkillsUI() {
+            const grid = document.getElementById('skillsGrid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+
+            for (const [skillId, skill] of Object.entries(APP_STATE.skills)) {
+                const cost = skill.cost(skill.level);
+                const canAfford = APP_STATE.user.xp >= cost;
+                const isMaxLevel = skill.level >= skill.max;
+
+                const cardClass = isMaxLevel ? 'skill-card max-level' : 'skill-card';
+
+                grid.innerHTML += `
+                    <div class="${cardClass}">
+                        <div class="skill-header">
+                            <div class="skill-name">${skill.icon} ${skill.name}</div>
+                            <div class="skill-level">${skill.level}/${skill.max}</div>
+                        </div>
+                        <div class="skill-description">${skill.description}</div>
+                        <div class="skill-effect">
+                            <div class="skill-effect-label">Current Bonus</div>
+                            <div class="skill-effect-value">${skill.formatEffect(skill.level)}</div>
+                        </div>
+                        <button
+                            class="skill-upgrade-btn"
+                            onclick="upgradeSkill('${skillId}')"
+                            ${isMaxLevel || !canAfford ? 'disabled' : ''}
+                        >
+                            ${isMaxLevel ? 'MAX LEVEL' : `UPGRADE (${cost} XP)`}
+                        </button>
+                        ${!isMaxLevel && skill.level < skill.max ? `
+                            <div class="skill-cost">Next level: ${skill.formatEffect(skill.level + 1)}</div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // Update skill points display
+            document.getElementById('availableXP').textContent = APP_STATE.user.xp;
+            document.getElementById('investedXP').textContent = APP_STATE.user.totalXPInvested + ' XP';
+        }
+
+        // ===== WEB3 WALLET & CONTRACT INTEGRATION =====
+        const walletBtn = document.getElementById('walletBtn');
+        const claimRewardsBtn = document.getElementById('claimRewardsBtn');
+
+        async function connectWallet() {
+            if (typeof window.ethereum === 'undefined') {
+                showNotification('MetaMask Not Found', 'Please install MetaMask to connect your wallet');
+                return;
+            }
+
+            try {
+                const provider = new ethers.providers.Web3Provider(window.ethereum);
+                const accounts = await provider.send('eth_requestAccounts', []);
+                const network = await provider.getNetwork();
+                const signer = provider.getSigner();
+
+                APP_STATE.wallet.connected = true;
+                APP_STATE.wallet.address = accounts[0];
+                APP_STATE.wallet.network = network.name;
+                APP_STATE.wallet.provider = provider;
+                APP_STATE.wallet.signer = signer;
+
+                walletBtn.classList.add('connected');
+                walletBtn.innerHTML = `<i class="fas fa-wallet"></i> ${accounts[0].substring(0, 6)}...${accounts[0].substring(38)}`;
+
+                showNotification('Wallet Connected', `Connected to ${network.name}`);
+
+                // Fetch MINE token balance
+                await updateMineBalance();
+
+                // Enable claim button
+                updateClaimButton();
+
+                saveState();
+            } catch (error) {
+                console.error('Wallet connection error:', error);
+                showNotification('Connection Failed', 'Could not connect to wallet');
+            }
+        }
+
+        async function updateMineBalance() {
+            if (!APP_STATE.wallet.connected || CONTRACT_ADDRESS === "0x0000000000000000000000000000000000000000") {
+                return;
+            }
+
+            try {
+                const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, APP_STATE.wallet.provider);
+                const balance = await contract.balanceOf(APP_STATE.wallet.address);
+                const lastClaim = await contract.lastClaim(APP_STATE.wallet.address);
+
+                APP_STATE.user.mineBalance = parseFloat(ethers.utils.formatEther(balance));
+                APP_STATE.user.lastClaimTime = lastClaim.toNumber();
+
+                document.getElementById('mineBalance').textContent = APP_STATE.user.mineBalance.toFixed(2);
+
+                updateClaimButton();
+            } catch (error) {
+                console.log('Could not fetch MINE balance:', error.message);
+            }
+        }
+
+        function updateClaimButton() {
+            const claimableUnits = Math.floor(APP_STATE.mining.totalMiningTime / 60);
+            document.getElementById('claimableUnits').textContent = claimableUnits + ' units';
+
+            const COOLDOWN = 3600; // 1 hour in seconds
+            const now = Math.floor(Date.now() / 1000);
+            const timeSinceLastClaim = now - APP_STATE.user.lastClaimTime;
+            const canClaim = timeSinceLastClaim >= COOLDOWN && claimableUnits > 0;
+
+            claimRewardsBtn.disabled = !canClaim || !APP_STATE.wallet.connected;
+
+            if (APP_STATE.wallet.connected && timeSinceLastClaim < COOLDOWN) {
+                const remaining = COOLDOWN - timeSinceLastClaim;
+                const minutes = Math.floor(remaining / 60);
+                const seconds = remaining % 60;
+                document.getElementById('claimCooldown').textContent = `Cooldown: ${minutes}m ${seconds}s`;
+            } else {
+                document.getElementById('claimCooldown').textContent = '';
+            }
+        }
+
+        async function claimRewards() {
+            if (!APP_STATE.wallet.connected) {
+                showNotification('Wallet Not Connected', 'Please connect your wallet first');
+                return;
+            }
+
+            if (MINE_TOKEN_ADDRESS === "0x0000000000000000000000000000000000000000") {
+                showNotification('Contract Not Deployed', 'The MINE token contract has not been deployed yet. This is a demo feature.');
+                return;
+            }
+
+            const workUnits = Math.floor(APP_STATE.mining.totalMiningTime / 60);
+
+            if (workUnits === 0) {
+                showNotification('No Rewards', 'Mine for at least 1 minute to claim rewards');
+                return;
+            }
+
+            try {
+                claimRewardsBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Claiming...';
+                claimRewardsBtn.disabled = true;
+
+                // Generate unique session ID
+                const sessionId = ethers.utils.id(`session_${Date.now()}_${APP_STATE.wallet.address}`);
+                const timestamp = Math.floor(Date.now() / 1000);
+
+                // Generate cryptographic proof
+                showNotification('Signing Proof...', 'Please sign the transaction to prove your mining work');
+                const signature = await generateSessionSignature(workUnits, sessionId, timestamp);
+
+                // Submit claim with proof
+                const contract = new ethers.Contract(MINE_TOKEN_ADDRESS, MINE_TOKEN_ABI, APP_STATE.wallet.signer);
+                const tx = await contract.claimWithProof(workUnits, sessionId, timestamp, signature);
+
+                showNotification('Transaction Sent', 'Waiting for confirmation...');
+
+                await tx.wait();
+
+                showNotification('Rewards Claimed!', `${workUnits} MINE tokens minted successfully`);
+
+                // Reset mining time after claim
+                APP_STATE.mining.totalMiningTime = 0;
+
+                // Update balance
+                await updateMineBalance();
+
+                claimRewardsBtn.innerHTML = '<i class="fas fa-gift"></i> Claim Rewards';
+            } catch (error) {
+                console.error('Claim error:', error);
+                showNotification('Claim Failed', error.message || 'Could not claim rewards');
+                claimRewardsBtn.innerHTML = '<i class="fas fa-gift"></i> Claim Rewards';
+                claimRewardsBtn.disabled = false;
+            }
+        }
+
+        walletBtn.addEventListener('click', connectWallet);
+        claimRewardsBtn.addEventListener('click', claimRewards);
+
+        // Update claim button every second
+        setInterval(updateClaimButton, 1000);
+
+        // ===== MARKET DATA INTEGRATION =====
+        async function fetchMarketData() {
+            try {
+                const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum,bitcoin,cardano,polkadot&vs_currencies=usd&include_24hr_change=true');
+                const data = await response.json();
+
+                APP_STATE.market.prices = {
+                    ETH: { price: data.ethereum.usd, change: data.ethereum.usd_24h_change },
+                    BTC: { price: data.bitcoin.usd, change: data.bitcoin.usd_24h_change },
+                    ADA: { price: data.cardano.usd, change: data.cardano.usd_24h_change },
+                    DOT: { price: data.polkadot.usd, change: data.polkadot.usd_24h_change }
+                };
+
+                updateMarketTicker();
+            } catch (error) {
+                console.error('Failed to fetch market data:', error);
+                // Use fallback data
+                APP_STATE.market.prices = {
+                    ETH: { price: 2450.32, change: 2.5 },
+                    BTC: { price: 43250.00, change: -1.2 },
+                    ADA: { price: 0.58, change: 3.8 },
+                    DOT: { price: 7.23, change: 1.5 }
+                };
+                updateMarketTicker();
+            }
+        }
+
+        function updateMarketTicker() {
+            const ticker = document.getElementById('marketTicker');
+            ticker.innerHTML = '';
+
+            for (const [symbol, data] of Object.entries(APP_STATE.market.prices)) {
+                const changeClass = data.change >= 0 ? 'positive' : 'negative';
+                const changeIcon = data.change >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+
+                ticker.innerHTML += `
+                    <div class="ticker-item">
+                        <div class="ticker-symbol">${symbol}</div>
+                        <div class="ticker-price">$${data.price.toLocaleString()}</div>
+                        <div class="stat-change ${changeClass}" style="margin: 0;">
+                            <i class="fas ${changeIcon}"></i>
+                            ${Math.abs(data.change).toFixed(2)}%
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ===== MINING SIMULATION =====
+        let miningInterval = null;
+        let hardwareInterval = null;
+        let durationInterval = null;
+
+        function startMining() {
+            if (APP_STATE.mining.active) return;
+
+            APP_STATE.mining.active = true;
+            APP_STATE.mining.startTime = Date.now();
+            APP_STATE.mining.sharesAccepted = 0;
+            APP_STATE.mining.sharesRejected = 0;
+
+            document.getElementById('statusIndicator').classList.add('active');
+            document.getElementById('statusText').textContent = 'Mining Active';
+            document.getElementById('startMiningBtn').classList.add('hidden');
+            document.getElementById('stopMiningBtn').classList.remove('hidden');
+
+            // Base hashrate between 25-35 MH/s
+            const baseHashrate = 25000 + Math.random() * 10000;
+
+            miningInterval = setInterval(() => {
+                // Get skill multipliers
+                const multipliers = getSkillMultipliers();
+
+                // Apply hashrate boost skill
+                APP_STATE.mining.hashrate = baseHashrate * multipliers.hashrate * (0.95 + Math.random() * 0.1);
+
+                // Calculate earnings with revenue boost skill and quest multiplier
+                const questMultiplier = getActiveQuestMultiplier();
+                const earningsPerSecond = (APP_STATE.mining.hashrate / 1000000) * 0.0000001 * multipliers.revenue * questMultiplier;
+                APP_STATE.user.totalEarnings += earningsPerSecond;
+                APP_STATE.user.dailyEarnings += earningsPerSecond;
+
+                // Check quest progress
+                checkQuestProgress('daily_earnings', APP_STATE.user.dailyEarnings);
+                checkQuestProgress('session_duration', APP_STATE.mining.duration);
+
+                // Random share submission with improved acceptance rate from skill
+                const baseAcceptanceRate = 0.9 + multipliers.shareLuck;
+                if (Math.random() < 0.1) {
+                    if (Math.random() < baseAcceptanceRate) {
+                        APP_STATE.mining.sharesAccepted++;
+                        checkQuestProgress('shares_accepted', APP_STATE.mining.sharesAccepted);
+                    } else {
+                        APP_STATE.mining.sharesRejected++;
+                    }
+
+                    // Check acceptance rate quest
+                    const totalShares = APP_STATE.mining.sharesAccepted + APP_STATE.mining.sharesRejected;
+                    if (totalShares > 0) {
+                        const acceptanceRate = APP_STATE.mining.sharesAccepted / totalShares;
+                        checkQuestProgress('acceptance_rate', acceptanceRate);
+                    }
+                }
+
+                // Check pool-specific quest
+                checkQuestProgress('pool_specific', APP_STATE.mining.duration);
+
+                // Add XP with XP boost skill
+                const baseXP = 1 + Math.floor(Math.random() * 3);
+                const xpGain = Math.floor(baseXP * multipliers.xp);
+                addXP(xpGain);
+
+                // Track total mining time for MINE token claims
+                APP_STATE.mining.totalMiningTime++;
+
+                // Update hashrate history
+                APP_STATE.hashrateHistory.push({
+                    time: new Date().toLocaleTimeString(),
+                    value: APP_STATE.mining.hashrate / 1000
+                });
+                if (APP_STATE.hashrateHistory.length > 20) {
+                    APP_STATE.hashrateHistory.shift();
+                }
+
+                updateDashboard();
+                updateCharts();
+                saveState();
+            }, 1000);
+
+            hardwareInterval = setInterval(() => {
+                // Get skill multipliers
+                const multipliers = getSkillMultipliers();
+
+                // Simulate hardware metrics with skill effects
+                const baseTempReduction = multipliers.cooling;
+                APP_STATE.hardware.gpuTemp = Math.max(30, (45 + Math.random() * 35) - baseTempReduction);
+                APP_STATE.hardware.gpuPower = (120 + Math.random() * 130) * multipliers.power;
+                APP_STATE.hardware.gpuMemory = 6 + Math.random() * 4;
+                APP_STATE.hardware.fanSpeed = 50 + Math.random() * 40;
+
+                // Safety check
+                if (APP_STATE.settings.autoStop && APP_STATE.hardware.gpuTemp > APP_STATE.settings.maxTemp) {
+                    stopMining();
+                    showNotification('Auto-Stop Activated', 'GPU temperature exceeded maximum threshold');
+                }
+
+                updateHardwareMonitor();
+            }, 2000);
+
+            durationInterval = setInterval(() => {
+                APP_STATE.mining.duration = Math.floor((Date.now() - APP_STATE.mining.startTime) / 1000);
+                document.getElementById('miningDuration').textContent = formatDuration(APP_STATE.mining.duration);
+                checkDurationAchievements();
+            }, 1000);
+
+            // Check first mine achievement
+            checkAchievement('first_mine');
+
+            showNotification('Mining Started', `Mining with ${APP_STATE.mining.algorithm} on ${APP_STATE.mining.pool}`);
+        }
+
+        function stopMining() {
+            if (!APP_STATE.mining.active) return;
+
+            APP_STATE.mining.active = false;
+
+            // Save session
+            APP_STATE.sessions.push({
+                startTime: APP_STATE.mining.startTime,
+                duration: APP_STATE.mining.duration,
+                hashrate: APP_STATE.mining.hashrate,
+                sharesAccepted: APP_STATE.mining.sharesAccepted,
+                sharesRejected: APP_STATE.mining.sharesRejected,
+                pool: APP_STATE.mining.pool,
+                algorithm: APP_STATE.mining.algorithm
+            });
+
+            // Update pool usage for analytics
+            if (!APP_STATE.poolUsage[APP_STATE.mining.pool]) {
+                APP_STATE.poolUsage[APP_STATE.mining.pool] = 0;
+            }
+            APP_STATE.poolUsage[APP_STATE.mining.pool] += APP_STATE.mining.duration;
+
+            clearInterval(miningInterval);
+            clearInterval(hardwareInterval);
+            clearInterval(durationInterval);
+
+            document.getElementById('statusIndicator').classList.remove('active');
+            document.getElementById('statusText').textContent = 'Idle';
+            document.getElementById('startMiningBtn').classList.remove('hidden');
+            document.getElementById('stopMiningBtn').classList.add('hidden');
+
+            APP_STATE.mining.hashrate = 0;
+            updateDashboard();
+            updateSessionHistory();
+            saveState();
+
+            showNotification('Mining Stopped', `Session duration: ${formatDuration(APP_STATE.mining.duration)}`);
+        }
+
+        document.getElementById('startMiningBtn').addEventListener('click', startMining);
+        document.getElementById('stopMiningBtn').addEventListener('click', stopMining);
+
+        // Pool and algorithm selection
+        document.getElementById('poolSelect').addEventListener('change', (e) => {
+            APP_STATE.mining.pool = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('algorithmSelect').addEventListener('change', (e) => {
+            APP_STATE.mining.algorithm = e.target.value;
+            saveState();
+        });
+
+        // ===== GAMIFICATION SYSTEM =====
+        function addXP(amount) {
+            APP_STATE.user.xp += amount;
+
+            const xpForNextLevel = APP_STATE.user.level * 100;
+
+            if (APP_STATE.user.xp >= xpForNextLevel) {
+                APP_STATE.user.xp -= xpForNextLevel;
+                APP_STATE.user.level++;
+
+                if (APP_STATE.settings.notifyLevelUp) {
+                    showNotification('Level Up!', `You are now level ${APP_STATE.user.level}: ${getMinerTitle()}`);
+                }
+
+                // Check level achievements
+                if (APP_STATE.user.level === 5) checkAchievement('level_5');
+                if (APP_STATE.user.level === 10) checkAchievement('level_10');
+            }
+
+            updateUserProgression();
+        }
+
+        function getMinerTitle() {
+            const titleIndex = Math.min(Math.floor(APP_STATE.user.level / 2), LEVEL_TITLES.length - 1);
+            return LEVEL_TITLES[titleIndex];
+        }
+
+        function checkAchievement(achievementId) {
+            if (APP_STATE.user.achievements.includes(achievementId)) return;
+
+            const achievement = ACHIEVEMENTS.find(a => a.id === achievementId);
+            if (!achievement) return;
+
+            APP_STATE.user.achievements.push(achievementId);
+            achievement.unlocked = true;
+
+            if (APP_STATE.settings.notifyMilestones) {
+                showNotification('Achievement Unlocked!', `${achievement.icon} ${achievement.name}`);
+            }
+
+            // Award XP for achievement
+            addXP(50);
+
+            updateAchievements();
+            saveState();
+        }
+
+        function checkDurationAchievements() {
+            const totalDuration = APP_STATE.sessions.reduce((sum, s) => sum + s.duration, 0) + APP_STATE.mining.duration;
+
+            if (totalDuration >= 3600 && !APP_STATE.user.achievements.includes('hour_miner')) {
+                checkAchievement('hour_miner');
+            }
+            if (totalDuration >= 86400 && !APP_STATE.user.achievements.includes('day_miner')) {
+                checkAchievement('day_miner');
+            }
+            if (totalDuration >= 604800 && !APP_STATE.user.achievements.includes('week_miner')) {
+                checkAchievement('week_miner');
+            }
+        }
+
+        function checkEarningsAchievements() {
+            if (APP_STATE.user.totalEarnings >= 0.01 && !APP_STATE.user.achievements.includes('first_eth')) {
+                checkAchievement('first_eth');
+            }
+            if (APP_STATE.user.totalEarnings >= 0.5 && !APP_STATE.user.achievements.includes('half_eth')) {
+                checkAchievement('half_eth');
+            }
+            if (APP_STATE.user.totalEarnings >= 1.0 && !APP_STATE.user.achievements.includes('eth_master')) {
+                checkAchievement('eth_master');
+            }
+        }
+
+        function checkSharesAchievements() {
+            const totalShares = APP_STATE.sessions.reduce((sum, s) => sum + s.sharesAccepted, 0) + APP_STATE.mining.sharesAccepted;
+
+            if (totalShares >= 100 && !APP_STATE.user.achievements.includes('share_100')) {
+                checkAchievement('share_100');
+            }
+            if (totalShares >= 1000 && !APP_STATE.user.achievements.includes('share_1000')) {
+                checkAchievement('share_1000');
+            }
+        }
+
+        function checkPoolHopperAchievement() {
+            const uniquePools = new Set(APP_STATE.sessions.map(s => s.pool));
+            if (APP_STATE.mining.active) uniquePools.add(APP_STATE.mining.pool);
+
+            if (uniquePools.size >= 3 && !APP_STATE.user.achievements.includes('pool_hopper')) {
+                checkAchievement('pool_hopper');
+            }
+        }
+
+        // ===== UI UPDATE FUNCTIONS =====
+        function updateDashboard() {
+            // Mining status
+            document.getElementById('hashrate').textContent = formatHashrate(APP_STATE.mining.hashrate);
+
+            // Earnings
+            document.getElementById('totalEarnings').textContent = formatETH(APP_STATE.user.totalEarnings);
+            const dailyEarnings = APP_STATE.mining.hashrate > 0 ? (APP_STATE.mining.hashrate / 1000000) * 0.0000001 * 86400 : 0;
+            document.getElementById('dailyEarnings').textContent = formatETH(dailyEarnings);
+
+            // Daily progress (mock - based on 0.001 ETH target)
+            const dailyTarget = 0.001;
+            const dailyProgress = Math.min((dailyEarnings / dailyTarget) * 100, 100);
+            document.getElementById('dailyProgress').textContent = dailyProgress.toFixed(1) + '%';
+            document.getElementById('dailyProgressBar').style.width = dailyProgress + '%';
+
+            // Hardware
+            document.getElementById('sharesAccepted').textContent = APP_STATE.mining.sharesAccepted;
+            document.getElementById('sharesRejected').textContent = APP_STATE.mining.sharesRejected;
+
+            // Check achievements
+            checkEarningsAchievements();
+            checkSharesAchievements();
+            checkPoolHopperAchievement();
+        }
+
+        function updateHardwareMonitor() {
+            document.getElementById('gpuTemp').textContent = Math.round(APP_STATE.hardware.gpuTemp) + '°C';
+            document.getElementById('gpuTempBar').style.width = (APP_STATE.hardware.gpuTemp / 100 * 100) + '%';
+
+            document.getElementById('gpuPower').textContent = Math.round(APP_STATE.hardware.gpuPower) + 'W';
+            document.getElementById('gpuPowerBar').style.width = (APP_STATE.hardware.gpuPower / 250 * 100) + '%';
+
+            document.getElementById('gpuMemory').textContent = APP_STATE.hardware.gpuMemory.toFixed(1) + 'GB';
+            document.getElementById('gpuMemoryBar').style.width = (APP_STATE.hardware.gpuMemory / 12 * 100) + '%';
+
+            document.getElementById('fanSpeed').textContent = Math.round(APP_STATE.hardware.fanSpeed) + '%';
+            document.getElementById('fanSpeedBar').style.width = APP_STATE.hardware.fanSpeed + '%';
+        }
+
+        function updateUserProgression() {
+            document.getElementById('userLevel').textContent = APP_STATE.user.level;
+            document.getElementById('minerTitle').textContent = getMinerTitle();
+
+            const xpForNextLevel = APP_STATE.user.level * 100;
+            const xpProgress = (APP_STATE.user.xp / xpForNextLevel) * 100;
+
+            document.getElementById('xpProgress').textContent = `${APP_STATE.user.xp} / ${xpForNextLevel}`;
+            document.getElementById('xpProgressBar').style.width = xpProgress + '%';
+
+            const totalXP = APP_STATE.sessions.reduce((sum, s) => sum + s.duration, 0) + APP_STATE.user.xp;
+            document.getElementById('totalXP').textContent = totalXP;
+        }
+
+        function updateAchievements() {
+            const grid = document.getElementById('achievementsGrid');
+            grid.innerHTML = '';
+
+            ACHIEVEMENTS.forEach(achievement => {
+                const unlocked = APP_STATE.user.achievements.includes(achievement.id);
+                grid.innerHTML += `
+                    <div class="achievement-badge ${unlocked ? 'unlocked' : 'locked'}" title="${achievement.description}">
+                        <div class="achievement-icon">${achievement.icon}</div>
+                        <div class="achievement-name">${achievement.name}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function updatePoolInfo() {
+            const poolSelect = document.getElementById('poolSelect');
+            const poolGrid = document.getElementById('poolGrid');
+
+            poolSelect.innerHTML = '';
+            poolGrid.innerHTML = '';
+
+            MINING_POOLS.forEach(pool => {
+                poolSelect.innerHTML += `<option value="${pool.id}" ${APP_STATE.mining.pool === pool.id ? 'selected' : ''}>${pool.name}</option>`;
+
+                poolGrid.innerHTML += `
+                    <div class="pool-item ${APP_STATE.mining.pool === pool.id ? 'selected' : ''}" data-pool="${pool.id}">
+                        <div class="pool-name">${pool.name}</div>
+                        <div class="pool-stats">
+                            <span>Fee: ${pool.fee}%</span>
+                            <span>Hashrate: ${pool.hashrate}</span>
+                            <span>Miners: ${pool.miners}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Add click handlers
+            document.querySelectorAll('.pool-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    APP_STATE.mining.pool = item.dataset.pool;
+                    poolSelect.value = item.dataset.pool;
+                    updatePoolInfo();
+                    saveState();
+                });
+            });
+        }
+
+        function updateSessionHistory() {
+            const history = document.getElementById('sessionHistory');
+
+            if (APP_STATE.sessions.length === 0) {
+                history.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-secondary);">No mining sessions yet</div>';
+                return;
+            }
+
+            history.innerHTML = '';
+            APP_STATE.sessions.slice().reverse().forEach((session, index) => {
+                const date = new Date(session.startTime);
+                history.innerHTML += `
+                    <div style="padding: 15px; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--border-color);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <div style="font-weight: 700; color: var(--accent-primary);">Session #${APP_STATE.sessions.length - index}</div>
+                            <div style="font-size: 12px; color: var(--text-secondary);">${date.toLocaleString()}</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; font-size: 13px;">
+                            <div>Duration: ${formatDuration(session.duration)}</div>
+                            <div>Avg Hashrate: ${formatHashrate(session.hashrate)}</div>
+                            <div>Pool: ${session.pool}</div>
+                            <div>Algorithm: ${session.algorithm}</div>
+                            <div style="color: var(--accent-success);">Shares: ${session.sharesAccepted}</div>
+                            <div style="color: var(--accent-danger);">Rejected: ${session.sharesRejected}</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // ===== CHARTS =====
+        let hashrateChart, revenueChart, poolChart;
+
+        function initCharts() {
+            // Hashrate Chart
+            const hashrateCtx = document.getElementById('hashrateChart').getContext('2d');
+            hashrateChart = new Chart(hashrateCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Hashrate (MH/s)',
+                        data: [],
+                        borderColor: 'rgba(0, 240, 255, 1)',
+                        backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e0e7ff' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#8b92b8' },
+                            grid: { color: 'rgba(139, 146, 184, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#8b92b8' },
+                            grid: { color: 'rgba(139, 146, 184, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            revenueChart = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Revenue (ETH)',
+                        data: [0.002, 0.0025, 0.0018, 0.0022, 0.0028, 0.0032, 0.0026],
+                        backgroundColor: 'rgba(0, 255, 136, 0.6)',
+                        borderColor: 'rgba(0, 255, 136, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e0e7ff' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#8b92b8' },
+                            grid: { color: 'rgba(139, 146, 184, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#8b92b8' },
+                            grid: { color: 'rgba(139, 146, 184, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Pool Distribution Chart
+            const poolCtx = document.getElementById('poolChart').getContext('2d');
+            poolChart = new Chart(poolCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: MINING_POOLS.map(p => p.name),
+                    datasets: [{
+                        data: [30, 25, 20, 15, 10],
+                        backgroundColor: [
+                            'rgba(0, 240, 255, 0.8)',
+                            'rgba(112, 0, 255, 0.8)',
+                            'rgba(0, 255, 136, 0.8)',
+                            'rgba(255, 170, 0, 0.8)',
+                            'rgba(255, 51, 102, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#e0e7ff' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            if (!hashrateChart) return;
+
+            // Update hashrate chart
+            hashrateChart.data.labels = APP_STATE.hashrateHistory.map(h => h.time);
+            hashrateChart.data.datasets[0].data = APP_STATE.hashrateHistory.map(h => h.value);
+            hashrateChart.update('none');
+
+            // Update pool distribution chart based on actual usage
+            if (Object.keys(APP_STATE.poolUsage).length > 0) {
+                const poolNames = [];
+                const poolData = [];
+
+                for (const [poolId, duration] of Object.entries(APP_STATE.poolUsage)) {
+                    const pool = MINING_POOLS.find(p => p.id === poolId);
+                    if (pool) {
+                        poolNames.push(pool.name);
+                        poolData.push(duration);
+                    }
+                }
+
+                if (poolNames.length > 0) {
+                    poolChart.data.labels = poolNames;
+                    poolChart.data.datasets[0].data = poolData;
+                    poolChart.update('none');
+                }
+            }
+        }
+
+        // ===== NAVIGATION =====
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+
+                // Update button states
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Update tab content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tab).classList.add('active');
+
+                // Initialize charts if analytics tab
+                if (tab === 'analytics' && !hashrateChart) {
+                    initCharts();
+                }
+            });
+        });
+
+        // ===== SETTINGS =====
+        function initSettings() {
+            // Load settings
+            document.getElementById('cpuThreads').value = APP_STATE.settings.cpuThreads;
+            document.getElementById('memoryAlloc').value = APP_STATE.settings.memoryAlloc;
+            document.getElementById('maxTemp').value = APP_STATE.settings.maxTemp;
+            document.getElementById('maxPower').value = APP_STATE.settings.maxPower;
+
+            // Toggle switches
+            const toggles = {
+                autoTuneToggle: 'autoTune',
+                autoStopToggle: 'autoStop',
+                notifyMilestonesToggle: 'notifyMilestones',
+                notifyLevelUpToggle: 'notifyLevelUp',
+                notifyHardwareToggle: 'notifyHardware'
+            };
+
+            for (const [toggleId, settingKey] of Object.entries(toggles)) {
+                const toggle = document.getElementById(toggleId);
+                if (APP_STATE.settings[settingKey]) {
+                    toggle.classList.add('active');
+                }
+
+                toggle.addEventListener('click', () => {
+                    toggle.classList.toggle('active');
+                    APP_STATE.settings[settingKey] = toggle.classList.contains('active');
+                    saveState();
+                });
+            }
+
+            // Number inputs
+            ['cpuThreads', 'memoryAlloc', 'maxTemp', 'maxPower'].forEach(id => {
+                document.getElementById(id).addEventListener('change', (e) => {
+                    APP_STATE.settings[id] = parseInt(e.target.value);
+                    saveState();
+                });
+            });
+
+            // Theme selector
+            document.querySelectorAll('.theme-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const theme = option.dataset.theme;
+
+                    document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
+                    option.classList.add('selected');
+
+                    document.body.className = '';
+                    if (theme !== 'dark') {
+                        document.body.classList.add(`theme-${theme}`);
+                    }
+
+                    APP_STATE.settings.theme = theme;
+                    saveState();
+                });
+            });
+
+            // Data management
+            document.getElementById('exportDataBtn').addEventListener('click', exportData);
+            document.getElementById('importDataBtn').addEventListener('click', importData);
+            document.getElementById('resetDataBtn').addEventListener('click', resetData);
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(APP_STATE, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cryptomine_backup_${Date.now()}.json`;
+            a.click();
+
+            URL.revokeObjectURL(url);
+            showNotification('Data Exported', 'Your data has been downloaded');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+
+                reader.onload = (event) => {
+                    try {
+                        const imported = JSON.parse(event.target.result);
+                        Object.assign(APP_STATE, imported);
+                        saveState();
+                        location.reload();
+                    } catch (error) {
+                        showNotification('Import Failed', 'Invalid data file');
+                    }
+                };
+
+                reader.readAsText(file);
+            };
+
+            input.click();
+        }
+
+        function resetData() {
+            // Create custom confirmation modal
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            modal.innerHTML = `
+                <div style="background: var(--bg-card); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 15px; padding: 30px; max-width: 400px; text-align: center;">
+                    <h3 style="color: var(--accent-danger); margin-bottom: 20px; font-family: 'Orbitron', monospace;">⚠️ Reset All Data</h3>
+                    <p style="margin-bottom: 30px;">This will permanently delete all your mining data, earnings, achievements, and settings. This action cannot be undone!</p>
+                    <div style="display: flex; gap: 15px; justify-content: center;">
+                        <button id="confirmReset" style="padding: 12px 24px; background: var(--accent-danger); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Reset Everything</button>
+                        <button id="cancelReset" style="padding: 12px 24px; background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-weight: 600;">Cancel</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            document.getElementById('confirmReset').onclick = () => {
+                // Reset state in memory (no localStorage in iframe)
+                location.reload();
+            };
+
+            document.getElementById('cancelReset').onclick = () => {
+                modal.remove();
+            };
+        }
+
+        // ===== DAILY QUESTS SYSTEM =====
+        function getActiveQuestMultiplier() {
+            let totalMultiplier = 1.0;
+            for (const quest of Object.values(APP_STATE.quests)) {
+                if (quest.completed) {
+                    totalMultiplier *= quest.rewards.multiplier;
+                }
+            }
+            return totalMultiplier;
+        }
+
+        function checkQuestProgress(checkType, currentValue) {
+            for (const [questId, quest] of Object.entries(APP_STATE.quests)) {
+                if (quest.completed || quest.checkType !== checkType) continue;
+
+                let progress = 0;
+                let requirement = quest.requirement;
+
+                switch (checkType) {
+                    case 'session_duration':
+                        progress = currentValue;
+                        break;
+                    case 'daily_earnings':
+                        progress = currentValue;
+                        break;
+                    case 'shares_accepted':
+                        progress = currentValue;
+                        break;
+                    case 'skill_upgrades':
+                        progress = currentValue;
+                        break;
+                    case 'pool_specific':
+                        if (APP_STATE.mining.pool === quest.requirement.pool) {
+                            progress = APP_STATE.mining.duration;
+                            requirement = quest.requirement.duration;
+                        }
+                        break;
+                    case 'acceptance_rate':
+                        const totalShares = APP_STATE.mining.sharesAccepted + APP_STATE.mining.sharesRejected;
+                        if (totalShares >= quest.requirement.minShares) {
+                            const rate = APP_STATE.mining.sharesAccepted / totalShares;
+                            progress = rate;
+                            requirement = quest.requirement.rate;
+                        }
+                        break;
+                }
+
+                quest.progress = Math.min(progress, requirement);
+
+                if (progress >= requirement && !quest.completed) {
+                    completeQuest(questId);
+                }
+            }
+
+            updateQuestsUI();
+        }
+
+        function completeQuest(questId) {
+            const quest = APP_STATE.quests[questId];
+            if (quest.completed) return;
+
+            quest.completed = true;
+
+            const xpReward = Math.floor(quest.rewards.xp * getActiveQuestMultiplier());
+            addXP(xpReward);
+
+            showNotification('🎉 Quest Completed!', `${quest.icon} ${quest.name} | +${xpReward} XP`);
+
+            updateQuestsUI();
+            saveState();
+        }
+
+        function resetDailyQuests() {
+            const now = Date.now();
+            const lastReset = APP_STATE.user.dailyEarningsResetTime || 0;
+            const timeSinceReset = now - lastReset;
+            const oneDayMs = 24 * 60 * 60 * 1000;
+
+            if (timeSinceReset >= oneDayMs) {
+                for (const quest of Object.values(APP_STATE.quests)) {
+                    quest.progress = 0;
+                    quest.completed = false;
+                }
+
+                APP_STATE.user.dailyEarnings = 0;
+                APP_STATE.user.dailyEarningsResetTime = now;
+                APP_STATE.user.skillUpgradesToday = 0;
+
+                showNotification('Daily Reset', 'Your daily quests have been reset!');
+                updateQuestsUI();
+                saveState();
+            }
+        }
+
+        function updateQuestsUI() {
+            const grid = document.getElementById('questsGrid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            let completedCount = 0;
+
+            for (const [questId, quest] of Object.entries(APP_STATE.quests)) {
+                if (quest.completed) completedCount++;
+
+                const progressPercent = typeof quest.requirement === 'object'
+                    ? (quest.progress / (quest.requirement.duration || quest.requirement.rate)) * 100
+                    : (quest.progress / quest.requirement) * 100;
+
+                const cardClass = quest.completed ? 'quest-card completed' : 'quest-card';
+                const statusClass = quest.completed ? 'quest-status completed' : 'quest-status active';
+                const statusText = quest.completed ? 'Completed' : 'Active';
+
+                grid.innerHTML += `
+                    <div class="${cardClass}">
+                        <div class="quest-header">
+                            <div style="display: flex; align-items: center;">
+                                <div class="quest-icon">${quest.icon}</div>
+                                <div class="quest-info">
+                                    <div class="quest-name">${quest.name}</div>
+                                    <div class="quest-description">${quest.description}</div>
+                                </div>
+                            </div>
+                            <div class="${statusClass}">${statusText}</div>
+                        </div>
+                        <div class="quest-rewards">
+                            <div class="quest-reward-item">
+                                <i class="fas fa-star" style="color: var(--accent-primary);"></i>
+                                <span>+${quest.rewards.xp} XP</span>
+                            </div>
+                            <div class="quest-reward-item">
+                                <i class="fas fa-chart-line" style="color: var(--accent-success);"></i>
+                                <span>${quest.rewards.multiplier.toFixed(2)}x</span>
+                            </div>
+                        </div>
+                        <div class="quest-progress-bar">
+                            <div class="quest-progress-fill" style="width: ${Math.min(progressPercent, 100)}%"></div>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 12px; color: var(--text-secondary); text-align: center;">
+                            ${formatQuestProgress(quest)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('questsCompleted').textContent = `${completedCount} / ${Object.keys(APP_STATE.quests).length}`;
+            document.getElementById('activeMultiplier').textContent = getActiveQuestMultiplier().toFixed(2) + 'x';
+        }
+
+        function formatQuestProgress(quest) {
+            switch (quest.checkType) {
+                case 'session_duration':
+                    return `${formatDuration(quest.progress)} / ${formatDuration(quest.requirement)}`;
+                case 'daily_earnings':
+                    return `${formatETH(quest.progress)} / ${formatETH(quest.requirement)} ETH`;
+                case 'shares_accepted':
+                    return `${Math.floor(quest.progress)} / ${quest.requirement} shares`;
+                case 'skill_upgrades':
+                    return `${quest.progress} / ${quest.requirement} upgrades`;
+                case 'pool_specific':
+                    return `${formatDuration(quest.progress)} / ${formatDuration(quest.requirement.duration)} on ${quest.requirement.pool}`;
+                case 'acceptance_rate':
+                    const rate = (quest.progress * 100).toFixed(1);
+                    const target = (quest.requirement.rate * 100).toFixed(0);
+                    return `${rate}% / ${target}% acceptance`;
+                default:
+                    return '';
+            }
+        }
+
+        function updateQuestResetTimer() {
+            const now = Date.now();
+            const resetTime = APP_STATE.user.dailyEarningsResetTime + (24 * 60 * 60 * 1000);
+            const remaining = Math.max(0, resetTime - now);
+
+            const hours = Math.floor(remaining / (60 * 60 * 1000));
+            const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+            const seconds = Math.floor((remaining % (60 * 1000)) / 1000);
+
+            const timerElement = document.getElementById('questResetTimer');
+            if (timerElement) {
+                timerElement.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+
+            if (remaining === 0) {
+                resetDailyQuests();
+            }
+        }
+
+        setInterval(updateQuestResetTimer, 1000);
+
+        // ===== LEADERBOARD SYSTEM =====
+        let currentLeaderboardCategory = LeaderboardCategory.HASHRATE;
+
+        async function submitScoreToLeaderboard(category, value) {
+            if (!APP_STATE.wallet.connected) {
+                showNotification('Wallet Not Connected', 'Connect wallet to submit scores');
+                return;
+            }
+
+            if (LEADERBOARD_ADDRESS === "0x0000000000000000000000000000000000000000") {
+                showNotification('Demo Mode', 'Leaderboard contract not deployed. Scores shown are demo data.');
+                return;
+            }
+
+            try {
+                const timestamp = Math.floor(Date.now() / 1000);
+                const signature = await generateLeaderboardSignature(category, value, timestamp);
+
+                const contract = new ethers.Contract(LEADERBOARD_ADDRESS, LEADERBOARD_ABI, APP_STATE.wallet.signer);
+                const tx = await contract.submitScore(category, value, timestamp, signature);
+
+                showNotification('Submitting Score...', 'Waiting for confirmation');
+                await tx.wait();
+
+                showNotification('Score Submitted!', 'Check your rank on the leaderboard');
+                await loadLeaderboard(category);
+            } catch (error) {
+                console.error('Leaderboard error:', error);
+                showNotification('Submission Failed', error.message || 'Could not submit score');
+            }
+        }
+
+        async function loadLeaderboard(category) {
+            if (LEADERBOARD_ADDRESS === "0x0000000000000000000000000000000000000000") {
+                loadDemoLeaderboard(category);
+                return;
+            }
+
+            try {
+                const contract = new ethers.Contract(LEADERBOARD_ADDRESS, LEADERBOARD_ABI, APP_STATE.wallet.provider);
+                const topScores = await contract.getTopScores(category, 100);
+
+                if (APP_STATE.wallet.connected) {
+                    const userRank = await contract.getUserRank(APP_STATE.wallet.address, category);
+                    const userScore = await contract.userScores(APP_STATE.wallet.address, category);
+                    updateLeaderboardUserStats(userRank, userScore, category);
+                }
+
+                renderLeaderboard(topScores, category);
+            } catch (error) {
+                console.error('Leaderboard load error:', error);
+                loadDemoLeaderboard(category);
+            }
+        }
+
+        function loadDemoLeaderboard(category) {
+            const demoData = [
+                { user: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', value: 8500000, timestamp: Date.now() },
+                { user: '0x9f8F72aA9304c8B593d555F12eF6589cC3A579A', value: 7200000, timestamp: Date.now() },
+                { user: '0x6B175474E89094C44Da98b954EedeAC495271d0', value: 6100000, timestamp: Date.now() },
+                { user: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB4', value: 5400000, timestamp: Date.now() },
+                { user: '0xdAC17F958D2ee523a2206206994597C13D831ec', value: 4800000, timestamp: Date.now() }
+            ];
+
+            renderLeaderboard(demoData, category);
+            updateLeaderboardUserStats(0, 0, category);
+        }
+
+        function renderLeaderboard(scores, category) {
+            const table = document.getElementById('leaderboardTable');
+            if (!table) return;
+
+            table.innerHTML = '';
+
+            if (scores.length === 0) {
+                table.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-secondary);">No scores yet. Be the first!</div>';
+                return;
+            }
+
+            scores.forEach((score, index) => {
+                const rank = index + 1;
+                const isUser = APP_STATE.wallet.connected && score.user.toLowerCase() === APP_STATE.wallet.address.toLowerCase();
+                const isTop3 = rank <= 3;
+
+                let rankClass = 'leaderboard-rank';
+                if (rank === 1) rankClass += ' gold';
+                else if (rank === 2) rankClass += ' silver';
+                else if (rank === 3) rankClass += ' bronze';
+
+                let rowClass = 'leaderboard-row';
+                if (isTop3) rowClass += ' top3';
+                if (isUser) rowClass += ' user';
+
+                const formattedScore = formatLeaderboardScore(score.value, category);
+
+                table.innerHTML += `
+                    <div class="${rowClass}">
+                        <div class="${rankClass}">#${rank}</div>
+                        <div class="leaderboard-address">${score.user.substring(0, 6)}...${score.user.substring(38)}</div>
+                        <div class="leaderboard-score">${formattedScore}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function formatLeaderboardScore(value, category) {
+            switch (category) {
+                case LeaderboardCategory.HASHRATE:
+                    return formatHashrate(value);
+                case LeaderboardCategory.EARNINGS:
+                    return formatETH(value / 1e18) + ' ETH';
+                case LeaderboardCategory.LEVEL:
+                    return 'Level ' + value;
+                case LeaderboardCategory.TOTAL_TIME:
+                    return formatDuration(value);
+                default:
+                    return value.toString();
+            }
+        }
+
+        function updateLeaderboardUserStats(rank, score, category) {
+            document.getElementById('userRank').textContent = rank > 0 ? `#${rank}` : 'Unranked';
+            document.getElementById('userScore').textContent = score > 0 ? formatLeaderboardScore(score, category) : '-';
+        }
+
+        // Leaderboard event listeners
+        const submitScoreBtn = document.getElementById('submitScoreBtn');
+        if (submitScoreBtn) {
+            submitScoreBtn.addEventListener('click', async () => {
+                let value;
+
+                switch (currentLeaderboardCategory) {
+                    case LeaderboardCategory.HASHRATE:
+                        value = Math.floor(APP_STATE.mining.hashrate);
+                        break;
+                    case LeaderboardCategory.EARNINGS:
+                        value = Math.floor(APP_STATE.user.totalEarnings * 1e18);
+                        break;
+                    case LeaderboardCategory.LEVEL:
+                        value = APP_STATE.user.level;
+                        break;
+                    case LeaderboardCategory.TOTAL_TIME:
+                        const totalTime = APP_STATE.sessions.reduce((sum, s) => sum + s.duration, 0);
+                        value = totalTime + APP_STATE.mining.duration;
+                        break;
+                }
+
+                await submitScoreToLeaderboard(currentLeaderboardCategory, value);
+            });
+        }
+
+        document.querySelectorAll('[data-leaderboard]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const category = btn.dataset.leaderboard;
+
+                document.querySelectorAll('[data-leaderboard]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                switch (category) {
+                    case 'hashrate':
+                        currentLeaderboardCategory = LeaderboardCategory.HASHRATE;
+                        break;
+                    case 'earnings':
+                        currentLeaderboardCategory = LeaderboardCategory.EARNINGS;
+                        break;
+                    case 'level':
+                        currentLeaderboardCategory = LeaderboardCategory.LEVEL;
+                        break;
+                    case 'totalTime':
+                        currentLeaderboardCategory = LeaderboardCategory.TOTAL_TIME;
+                        break;
+                }
+
+                loadLeaderboard(currentLeaderboardCategory);
+            });
+        });
+
+        // ===== INITIALIZATION =====
+        function init() {
+            // Load saved state
+            loadState();
+
+            // Apply saved theme
+            if (APP_STATE.settings.theme !== 'dark') {
+                document.body.classList.add(`theme-${APP_STATE.settings.theme}`);
+            }
+
+            // Update UI
+            updateDashboard();
+            updateHardwareMonitor();
+            updateUserProgression();
+            updateAchievements();
+            updatePoolInfo();
+            updateSessionHistory();
+            updateSkillsUI();
+            updateQuestsUI();
+            initSettings();
+
+            // Check for daily reset
+            resetDailyQuests();
+
+            // Load demo leaderboard
+            loadLeaderboard(currentLeaderboardCategory);
+
+            // Fetch market data
+            fetchMarketData();
+            setInterval(fetchMarketData, 60000); // Update every minute
+
+            // Auto-connect wallet if previously connected
+            if (APP_STATE.wallet.connected && typeof window.ethereum !== 'undefined') {
+                connectWallet();
+            }
+
+            // Initialize charts when analytics tab is opened
+            const analyticsBtn = document.querySelector('[data-tab="analytics"]');
+            analyticsBtn.addEventListener('click', () => {
+                setTimeout(() => {
+                    if (!hashrateChart) initCharts();
+                }, 100);
+            });
+
+            // Initialize skills UI when skills tab is opened
+            const skillsBtn = document.querySelector('[data-tab="skills"]');
+            skillsBtn.addEventListener('click', () => {
+                updateSkillsUI();
+            });
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
+
